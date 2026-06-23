@@ -1,0 +1,609 @@
+<!DOCTYPE html> <html lang="de">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>To-Do-Liste</title>  
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>  
+    <style>  
+        * {  
+            margin: 0;  
+            padding: 0;  
+            box-sizing: border-box;  
+        } body {  
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;  
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);  
+        min-height: 100vh;  
+        display: flex;  
+        justify-content: center;  
+        align-items: center;  
+        padding: 20px;  
+        transition: background 0.3s;  
+    }  
+
+    body.custom-bg {  
+        background-size: cover;  
+        background-position: center;  
+        background-attachment: fixed;  
+    }  
+
+    .settings-button {  
+        position: fixed;  
+        top: 20px;  
+        right: 20px;  
+        background: rgba(255, 255, 255, 0.9);  
+        border: none;  
+        width: 50px;  
+        height: 50px;  
+        border-radius: 50%;  
+        font-size: 24px;  
+        cursor: pointer;  
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);  
+        transition: transform 0.2s, box-shadow 0.2s;  
+        z-index: 100;  
+    }  
+
+    .settings-button:hover {  
+        transform: scale(1.1);  
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);  
+    }  
+
+    .modal {  
+        display: none;  
+        position: fixed;  
+        top: 0;  
+        left: 0;  
+        width: 100%;  
+        height: 100%;  
+        background: rgba(0, 0, 0, 0.7);  
+        z-index: 1000;  
+        justify-content: center;  
+        align-items: center;  
+    }  
+
+    .modal.active {  
+        display: flex;  
+    }  
+
+    .modal-content {  
+        background: white;  
+        border-radius: 15px;  
+        padding: 30px;  
+        max-width: 500px;  
+        width: 90%;  
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);  
+    }  
+
+    .modal-header {  
+        display: flex;  
+        justify-content: space-between;  
+        align-items: center;  
+        margin-bottom: 25px;  
+    }  
+
+    .modal-header h2 {  
+        color: #333;  
+        font-size: 24px;  
+    }  
+
+    .close-button {  
+        background: none;  
+        border: none;  
+        font-size: 28px;  
+        cursor: pointer;  
+        color: #999;  
+        line-height: 1;  
+    }  
+
+    .close-button:hover {  
+        color: #333;  
+    }  
+
+    .settings-section {  
+        margin-bottom: 20px;  
+    }  
+
+    .settings-section h3 {  
+        color: #555;  
+        font-size: 16px;  
+        margin-bottom: 10px;  
+    }  
+
+    .file-input-wrapper {  
+        position: relative;  
+        display: inline-block;  
+        width: 100%;  
+    }  
+
+    .file-input-button {  
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);  
+        color: white;  
+        border: none;  
+        padding: 12px 20px;  
+        border-radius: 8px;  
+        font-size: 16px;  
+        cursor: pointer;  
+        width: 100%;  
+        transition: transform 0.2s;  
+    }  
+
+    .file-input-button:hover {  
+        transform: translateY(-2px);  
+    }  
+
+    #backgroundInput {  
+        display: none;  
+    }  
+
+    .reset-button {  
+        background: #ff6b6b;  
+        color: white;  
+        border: none;  
+        padding: 12px 20px;  
+        border-radius: 8px;  
+        font-size: 16px;  
+        cursor: pointer;  
+        width: 100%;  
+        margin-top: 10px;  
+        transition: background 0.2s;  
+    }  
+
+    .reset-button:hover {  
+        background: #ff5252;  
+    }  
+
+    .preview-info {  
+        margin-top: 10px;  
+        padding: 10px;  
+        background: #f0f0f0;  
+        border-radius: 5px;  
+        font-size: 14px;  
+        color: #666;  
+    }  
+
+    .container {  
+        background: white;  
+        border-radius: 15px;  
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);  
+        width: 100%;  
+        max-width: 500px;  
+        padding: 30px;  
+    }  
+
+    h1 {  
+        color: #333;  
+        margin-bottom: 25px;  
+        text-align: center;  
+        font-size: 28px;  
+    }  
+
+    .input-container {  
+        display: flex;  
+        gap: 10px;  
+        margin-bottom: 25px;  
+    }  
+
+    #taskInput {  
+        flex: 1;  
+        padding: 12px 15px;  
+        border: 2px solid #e0e0e0;  
+        border-radius: 8px;  
+        font-size: 16px;  
+        transition: border-color 0.3s;  
+    }  
+
+    #taskInput:focus {  
+        outline: none;  
+        border-color: #667eea;  
+    }  
+
+    #addButton {  
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);  
+        color: white;  
+        border: none;  
+        padding: 12px 25px;  
+        border-radius: 8px;  
+        font-size: 16px;  
+        font-weight: bold;  
+        cursor: pointer;  
+        transition: transform 0.2s, box-shadow 0.2s;  
+    }  
+
+    #addButton:hover {  
+        transform: translateY(-2px);  
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);  
+    }  
+
+    #addButton:active {  
+        transform: translateY(0);  
+    }  
+
+    .download-button {  
+        width: 100%;  
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);  
+        color: white;  
+        border: none;  
+        padding: 12px 25px;  
+        border-radius: 8px;  
+        font-size: 16px;  
+        font-weight: bold;  
+        cursor: pointer;  
+        transition: transform 0.2s, box-shadow 0.2s;  
+        margin-bottom: 25px;  
+    }  
+
+    .download-button:hover {  
+        transform: translateY(-2px);  
+        box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);  
+    }  
+
+    .download-button:active {  
+        transform: translateY(0);  
+    }  
+
+    .download-button:disabled {  
+        opacity: 0.5;  
+        cursor: not-allowed;  
+        transform: none;  
+    }  
+
+    .task-list {  
+        list-style: none;  
+    }  
+
+    .task-item {  
+        background: #f8f9fa;  
+        padding: 15px;  
+        margin-bottom: 10px;  
+        border-radius: 8px;  
+        display: flex;  
+        align-items: center;  
+        gap: 12px;  
+        transition: all 0.3s;  
+    }  
+
+    .task-item:hover {  
+        background: #e9ecef;  
+    }  
+
+    .task-item.completed {  
+        opacity: 0.6;  
+    }  
+
+    .task-item input[type="checkbox"] {  
+        width: 22px;  
+        height: 22px;  
+        cursor: pointer;  
+        accent-color: #667eea;  
+    }  
+
+    .task-text {  
+        flex: 1;  
+        font-size: 16px;  
+        color: #333;  
+        word-break: break-word;  
+    }  
+
+    .task-item.completed .task-text {  
+        text-decoration: line-through;  
+        color: #999;  
+    }  
+
+    .delete-button {  
+        background: #ff6b6b;  
+        color: white;  
+        border: none;  
+        padding: 6px 12px;  
+        border-radius: 5px;  
+        font-size: 14px;  
+        cursor: pointer;  
+        transition: background 0.2s;  
+    }  
+
+    .delete-button:hover {  
+        background: #ff5252;  
+    }  
+
+    .empty-message {  
+        text-align: center;  
+        color: #999;  
+        padding: 40px 20px;  
+        font-size: 16px;  
+    }  
+</style>
+
+</head>  
+<body>  
+    <button class="settings-button" onclick="openSettings()">⚙️</button> <div class="modal" id="settingsModal">  
+    <div class="modal-content">  
+        <div class="modal-header">  
+            <h2>⚙️ Einstellungen</h2>  
+            <button class="close-button" onclick="closeSettings()">&times;</button>  
+        </div>  
+
+        <div class="settings-section">  
+            <h3>Hintergrundbild</h3>  
+            <div class="file-input-wrapper">  
+                <input type="file" id="backgroundInput" accept="image/*" onchange="handleBackgroundUpload(event)">  
+                <button class="file-input-button" onclick="document.getElementById('backgroundInput').click()">  
+                    📁 Bild auswählen (inkl. GIF)  
+                </button>  
+            </div>  
+            <button class="reset-button" onclick="resetBackground()">  
+                🔄 Standard-Hintergrund wiederherstellen  
+            </button>  
+            <div class="preview-info" id="backgroundInfo">  
+                Kein benutzerdefiniertes Bild ausgewählt  
+            </div>  
+            <p style="margin-top: 15px; color: #666; font-size: 14px;">  
+                💡 <strong>Hinweis:</strong> Dein Hintergrundbild bleibt während dieser Sitzung aktiv.  
+            </p>  
+        </div>  
+
+        <div class="settings-section">  
+            <h3>To-Do-Liste Speichern & Laden</h3>  
+            <button class="file-input-button" onclick="saveTasks()">  
+                💾 Liste als TXT-Datei speichern  
+            </button>  
+            <div class="file-input-wrapper" style="margin-top: 10px;">  
+                <input type="file" id="loadTasksInput" accept=".txt" onchange="loadTasksFromFile(event)">  
+                <button class="file-input-button" onclick="document.getElementById('loadTasksInput').click()">  
+                    📂 Liste aus TXT-Datei laden  
+                </button>  
+            </div>  
+            <div class="preview-info" style="margin-top: 10px;">  
+                💡 Speichere deine Aufgaben als Textdatei und lade sie später wieder!  
+            </div>  
+        </div>  
+    </div>  
+</div>  
+
+<div class="container">  
+    <h1>📝 Meine To-Do-Liste</h1>  
+      
+    <div class="input-container">  
+        <input type="text" id="taskInput" placeholder="Was möchtest du erledigen?" />  
+        <button id="addButton">Hinzufügen</button>  
+    </div>  
+
+    <button class="download-button" id="downloadButton" onclick="downloadExcel()">  
+        📥 Als Excel-Datei herunterladen  
+    </button>  
+
+    <ul id="taskList" class="task-list">  
+        <li class="empty-message">Keine Aufgaben vorhanden. Füge eine neue Aufgabe hinzu!</li>  
+    </ul>  
+</div>  
+
+<script>  
+    let tasks = [];  
+    let customBackground = null;  
+
+    const taskInput = document.getElementById('taskInput');  
+    const addButton = document.getElementById('addButton');  
+    const taskList = document.getElementById('taskList');  
+    const downloadButton = document.getElementById('downloadButton');  
+    const settingsModal = document.getElementById('settingsModal');  
+    const backgroundInfo = document.getElementById('backgroundInfo');  
+
+    function openSettings() {  
+        settingsModal.classList.add('active');  
+    }  
+
+    function closeSettings() {  
+        settingsModal.classList.remove('active');  
+    }  
+
+    // Modal schließen bei Klick außerhalb  
+    settingsModal.addEventListener('click', (e) => {  
+        if (e.target === settingsModal) {  
+            closeSettings();  
+        }  
+    });  
+
+    // Hintergrund beim Laden wiederherstellen  
+    function loadBackground() {  
+        const saved = customBackground;  
+        if (saved) {  
+            applyBackground();  
+            backgroundInfo.textContent = '✓ Gespeichertes Hintergrundbild wird verwendet';  
+        }  
+    }  
+
+    function handleBackgroundUpload(event) {  
+        const file = event.target.files[0];  
+        if (!file) return;  
+
+        const reader = new FileReader();  
+        reader.onload = function(e) {  
+            customBackground = e.target.result;  
+            applyBackground();  
+            backgroundInfo.textContent = `✓ ${file.name} wird verwendet (noch nicht gespeichert)`;  
+        };  
+        reader.readAsDataURL(file);  
+    }  
+
+    function applyBackground() {  
+        const body = document.body;  
+        if (customBackground) {  
+            body.style.backgroundImage = `url(${customBackground})`;  
+            body.classList.add('custom-bg');  
+        } else {  
+            body.style.backgroundImage = '';  
+            body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';  
+            body.classList.remove('custom-bg');  
+        }  
+    }  
+
+    function resetBackground() {  
+        customBackground = null;  
+        applyBackground();  
+        backgroundInfo.textContent = 'Kein benutzerdefiniertes Bild ausgewählt';  
+        document.getElementById('backgroundInput').value = '';  
+    }  
+
+    function saveTasks() {  
+        if (tasks.length === 0) {  
+            alert('⚠️ Keine Aufgaben zum Speichern vorhanden!');  
+            return;  
+        }  
+
+        // Erstelle Textformat  
+        let textContent = '=== MEINE TO-DO-LISTE ===\n\n';  
+        textContent += `Gespeichert am: ${new Date().toLocaleString('de-DE')}\n\n`;  
+        textContent += '--- AUFGABEN ---\n\n';  
+          
+        tasks.forEach((task, index) => {  
+            const status = task.completed ? '[✓]' : '[ ]';  
+            textContent += `${status} ${task.text}\n`;  
+        });  
+          
+        textContent += '\n=== ENDE DER LISTE ===';  
+
+        const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });  
+        const url = URL.createObjectURL(blob);  
+        const a = document.createElement('a');  
+        a.href = url;  
+          
+        const date = new Date().toLocaleDateString('de-DE').replace(/\./g, '-');  
+        const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }).replace(':', '-');  
+        a.download = `ToDo-Liste_${date}_${time}.txt`;  
+          
+        document.body.appendChild(a);  
+        a.click();  
+        document.body.removeChild(a);  
+        URL.revokeObjectURL(url);  
+          
+        alert('✅ To-Do-Liste erfolgreich als TXT-Datei gespeichert!');  
+    }  
+
+    function loadTasksFromFile(event) {  
+        const file = event.target.files[0];  
+        if (!file) return;  
+
+        const reader = new FileReader();  
+        reader.onload = function(e) {  
+            try {  
+                const text = e.target.result;  
+                const lines = text.split('\n');  
+                const loadedTasks = [];  
+                  
+                for (let line of lines) {  
+                    line = line.trim();  
+                      
+                    // Suche nach Zeilen mit [✓] oder [ ]  
+                    if (line.startsWith('[✓]') || line.startsWith('[ ]')) {  
+                        const completed = line.startsWith('[✓]');  
+                        const taskText = line.substring(3).trim();  
+                          
+                        if (taskText) {  
+                            loadedTasks.push({  
+                                text: taskText,  
+                                completed: completed  
+                            });  
+                        }  
+                    }  
+                }  
+                  
+                if (loadedTasks.length === 0) {  
+                    throw new Error('Keine Aufgaben gefunden');  
+                }  
+                  
+                tasks = loadedTasks;  
+                renderTasks();  
+                closeSettings();  
+                alert(`✅ ${loadedTasks.length} Aufgabe(n) erfolgreich geladen!`);  
+            } catch (error) {  
+                alert('❌ Fehler beim Laden der Datei. Bitte wähle eine gültige To-Do-Listen TXT-Datei aus.');  
+            }  
+        };  
+        reader.readAsText(file);  
+          
+        // Reset file input  
+        event.target.value = '';  
+    }  
+
+    function renderTasks() {  
+        if (tasks.length === 0) {  
+            taskList.innerHTML = '<li class="empty-message">Keine Aufgaben vorhanden. Füge eine neue Aufgabe hinzu!</li>';  
+            downloadButton.disabled = true;  
+            return;  
+        }  
+
+        downloadButton.disabled = false;  
+        taskList.innerHTML = '';  
+        tasks.forEach((task, index) => {  
+            const li = document.createElement('li');  
+            li.className = 'task-item' + (task.completed ? ' completed' : '');  
+              
+            li.innerHTML = `  
+                <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${index})">  
+                <span class="task-text">${task.text}</span>  
+                <button class="delete-button" onclick="deleteTask(${index})">Löschen</button>  
+            `;  
+              
+            taskList.appendChild(li);  
+        });  
+    }  
+
+    function addTask() {  
+        const text = taskInput.value.trim();  
+        if (text === '') return;  
+
+        tasks.push({  
+            text: text,  
+            completed: false  
+        });  
+
+        taskInput.value = '';  
+        renderTasks();  
+    }  
+
+    function toggleTask(index) {  
+        tasks[index].completed = !tasks[index].completed;  
+        renderTasks();  
+    }  
+
+    function deleteTask(index) {  
+        tasks.splice(index, 1);  
+        renderTasks();  
+    }  
+
+    function downloadExcel() {  
+        if (tasks.length === 0) return;  
+
+        const excelData = tasks.map((task, index) => ({  
+            'Nr.': index + 1,  
+            'Aufgabe': task.text,  
+            'Status': task.completed ? 'Erledigt' : 'Offen'  
+        }));  
+
+        const ws = XLSX.utils.json_to_sheet(excelData);  
+
+        ws['!cols'] = [  
+            { wch: 5 },  
+            { wch: 50 },  
+            { wch: 12 }  
+        ];  
+
+        const wb = XLSX.utils.book_new();  
+        XLSX.utils.book_append_sheet(wb, ws, 'To-Do-Liste');  
+
+        const date = new Date().toLocaleDateString('de-DE').replace(/\./g, '-');  
+        const filename = `To-Do-Liste_${date}.xlsx`;  
+
+        XLSX.writeFile(wb, filename);  
+    }  
+
+    addButton.addEventListener('click', addTask);  
+    taskInput.addEventListener('keypress', (e) => {  
+        if (e.key === 'Enter') {  
+            addTask();  
+        }  
+    });  
+
+    renderTasks();  
+    loadBackground();  
+</script>
+
+</body>  
+</html>
